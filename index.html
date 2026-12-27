@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FormProof — Did anyone actually get it?</title>
+<meta name="description" content="FormProof checks whether a website enquiry form actually delivers: transparent form-health score, consented test enquiry, proof receipt. Uncertain never counts as delivered.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="plate">
+  <div class="plate-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">✓?</span>
+      <div>
+        <h1>FormProof</h1>
+        <p class="tagline">Your contact form said “sent”. Did anyone actually get it?</p>
+      </div>
+    </div>
+    <div class="plate-meta">
+      <span class="specimen">EVIDENCE LAB · BENCH 01</span>
+      <span class="specimen warn-tag">DEMO DATA IS FICTIONAL</span>
+    </div>
+  </div>
+  <p class="rule-strip">THE ONE RULE — <strong>UNCERTAIN NEVER COUNTS AS DELIVERED.</strong> A form that merely cleared is not evidence.</p>
+</header>
+
+<main>
+  <section class="summary-strip" aria-label="Demo ledger summary">
+    <div class="sum-cell delivered"><span class="sum-num" id="sum-delivered">–</span><span class="sum-label">DELIVERED<br><small>receipt evidence</small></span></div>
+    <div class="sum-cell uncertain"><span class="sum-num" id="sum-uncertain">–</span><span class="sum-label">UNCERTAIN<br><small>counted separately, always</small></span></div>
+    <div class="sum-cell noreply"><span class="sum-num" id="sum-noreply">–</span><span class="sum-label">NO REPLY<br><small>window expired in silence</small></span></div>
+    <div class="sum-cell rate"><span class="sum-num" id="sum-rate">–</span><span class="sum-label">PROVEN RATE<br><small id="sum-denominator">settled checks only</small></span></div>
+  </section>
+
+  <div class="bench">
+    <section class="panel audit" aria-labelledby="audit-h">
+      <h2 id="audit-h"><span class="panel-no">A</span> Form-health audit</h2>
+      <p class="panel-note">Describe what a visitor meets on the page. Every point has a reason you can read. <strong>No evidence-backed test in 30 days? The score is capped at 59 — Unproven</strong>, however pretty the form looks.</p>
+      <form id="audit-form">
+        <label class="row-check"><input type="checkbox" id="f-present" checked> Enquiry form present on the page</label>
+        <div class="grid2">
+          <label>Fields on the form
+            <input type="number" id="f-fields" min="0" max="30" value="9">
+          </label>
+          <label>Reply promised within (hours, blank = no promise)
+            <input type="number" id="f-promise" min="0" max="720" placeholder="none">
+          </label>
+          <label>Captcha type
+            <select id="f-captcha">
+              <option value="invisible">Invisible / honeypot</option>
+              <option value="none">None</option>
+              <option value="checkbox" selected>Checkbox (“I’m not a robot”)</option>
+              <option value="math">Math / puzzle</option>
+              <option value="unknown">Not verified</option>
+            </select>
+          </label>
+          <label>Confirmation after submit
+            <select id="f-confirmation">
+              <option value="yes">Clear confirmation shown</option>
+              <option value="unknown" selected>Not verified</option>
+              <option value="no">Nothing shown</option>
+            </select>
+          </label>
+          <label>Other contact routes (phone / email)
+            <input type="number" id="f-alt" min="0" max="5" value="1">
+          </label>
+        </div>
+        <label class="row-check"><input type="checkbox" id="f-labels" checked> Visible labels on every field</label>
+        <label class="row-check"><input type="checkbox" id="f-autoreply"> Site claims an auto-reply email is sent</label>
+        <label class="row-check"><input type="checkbox" id="f-https" checked> Page served over HTTPS</label>
+        <label>Last evidence-backed test (E2 or higher)
+          <select id="f-evidence">
+            <option value="none" selected>None — never proven</option>
+            <option value="recent">Within the last 30 days (E2+)</option>
+            <option value="old">More than 30 days ago</option>
+          </select>
+        </label>
+        <button type="submit" class="run-btn">Run audit →</button>
+      </form>
+
+      <div class="score-block">
+        <div class="dial" role="img" aria-label="Form health score" id="dial">
+          <svg viewBox="0 0 120 120" width="132" height="132">
+            <circle cx="60" cy="60" r="52" class="dial-track"/>
+            <circle cx="60" cy="60" r="52" class="dial-arc" id="dial-arc"/>
+          </svg>
+          <div class="dial-centre"><span id="score-num">–</span><small>/ 100</small></div>
+        </div>
+        <div>
+          <p class="grade-line">GRADE <span id="score-grade" class="grade">–</span></p>
+          <p class="score-note" id="score-note">Run the audit to see the ledger of points.</p>
+        </div>
+      </div>
+      <ol class="ledger" id="ledger"></ol>
+    </section>
+
+    <section class="panel receipts" aria-labelledby="receipt-h">
+      <h2 id="receipt-h"><span class="panel-no">B</span> Proof receipts</h2>
+      <p class="panel-note">Consented test enquiries, timed. Pick a specimen — the receipt shows exactly what evidence exists, and what does not. <em>All three businesses below are fictional demo data, shown in a different treatment from a real receipt.</em></p>
+      <div class="specimens" id="specimens" role="listbox" aria-label="Fictional demo businesses"></div>
+
+      <article class="receipt" id="receipt" aria-live="polite">
+        <div class="receipt-head">
+          <span>FORMPROOF · PROOF RECEIPT</span>
+          <span id="r-id">FP-0000</span>
+        </div>
+        <h3 id="r-name">—</h3>
+        <p class="r-sub" id="r-sub">—</p>
+        <div class="stamp" id="r-stamp">—</div>
+        <p class="r-basis" id="r-basis">—</p>
+        <ol class="timeline" id="r-timeline"></ol>
+        <div class="receipt-foot">
+          <span id="r-health">Form health —</span>
+          <span id="r-tier">Evidence tier —</span>
+          <span>UNCERTAIN ≠ DELIVERED</span>
+        </div>
+      </article>
+    </section>
+  </div>
+
+
+  <section class="panel wide" aria-labelledby="token-h">
+    <h2 id="token-h"><span class="panel-no">C</span> Prove one form yourself — token + paste evidence</h2>
+    <p class="panel-note">For a form <strong>you own or manage</strong>. FormProof issues a token; you include it in your own test enquiry, then paste the auto-reply, notification copy or human reply back here. The parser ties the evidence to the token and issues the receipt. No token in the pasted text = UNCERTAIN. There is no bare “mark delivered” button — that would destroy the premise.</p>
+    <div class="token-row">
+      <div><span class="mini-label">YOUR TOKEN</span><strong class="token" id="token-value">—</strong></div>
+      <button type="button" class="ghost-btn" id="token-new">New token</button>
+      <button type="button" class="ghost-btn" id="token-copy">Copy token</button>
+    </div>
+    <ol class="steps">
+      <li>Send a test enquiry on your own form and put the token in the message.</li>
+      <li>When the reply lands in your inbox, copy the whole email.</li>
+      <li>Paste it below, say what kind of evidence it is, and issue the receipt.</li>
+    </ol>
+    <form id="evidence-form">
+      <div class="grid2">
+        <label>Site / form name<input type="text" id="ev-site" placeholder="e.g. My agency contact form"></label>
+        <label>Evidence kind
+          <select id="ev-kind">
+            <option value="auto-reply">Auto-reply (E2)</option>
+            <option value="notification-copy">Notification copy to canary address (E3)</option>
+            <option value="human-reply">Human reply / CRM record (E4)</option>
+          </select>
+        </label>
+      </div>
+      <label>Pasted evidence (the full email, including the token)
+        <textarea id="ev-text" rows="6" placeholder="From: …&#10;Date: …&#10;Thanks for your enquiry. Reference: FP-…"></textarea>
+      </label>
+      <button type="submit" class="run-btn">Issue receipt →</button>
+    </form>
+    <article class="receipt real-receipt" id="issued-receipt" hidden aria-live="polite">
+      <div class="receipt-head"><span>FORMPROOF · PROOF RECEIPT</span><span id="ir-id">—</span></div>
+      <h3 id="ir-name">—</h3>
+      <div class="stamp" id="ir-stamp">—</div>
+      <p class="r-basis" id="ir-basis">—</p>
+      <p class="r-sub" id="ir-meta">—</p>
+      <div class="receipt-foot"><span id="ir-tier">—</span><span>UNCERTAIN ≠ DELIVERED</span></div>
+    </article>
+    <p class="panel-note" id="receipt-share" hidden>Shareable receipt link (the receipt travels in the link itself — no account needed to read it): <a id="receipt-link" href="#">copy this link</a></p>
+  </section>
+
+  <section class="panel wide" aria-labelledby="lying-h">
+    <h2 id="lying-h"><span class="panel-no">D</span> The Lying Thank-You Page</h2>
+    <p class="panel-note">Two demo forms, both ours, both on this page. One is wired correctly. One silently delivers nothing — it clears, it thanks you, and your enquiry goes nowhere. Send a test enquiry to both, guess which one arrived, then look at the evidence. <em>Honest scope: these two forms and their demo inbox run in your browser; no real email is sent. The point is the 30 seconds of doubt — and what counts as proof.</em></p>
+    <div class="lying-grid">
+      <form class="lying-form" id="lying-a">
+        <h3>Form A — “Get a quote”</h3>
+        <label>Your name<input type="text" name="name" value="Test Visitor" required></label>
+        <label>Message<textarea name="msg" rows="3" required>Please send me a quote.</textarea></label>
+        <button type="submit" class="run-btn">Send enquiry</button>
+        <p class="lying-thanks" hidden>✓ Thank you! Your enquiry has been sent. We reply within one working day.</p>
+      </form>
+      <form class="lying-form" id="lying-b">
+        <h3>Form B — “Get a quote”</h3>
+        <label>Your name<input type="text" name="name" value="Test Visitor" required></label>
+        <label>Message<textarea name="msg" rows="3" required>Please send me a quote.</textarea></label>
+        <button type="submit" class="run-btn">Send enquiry</button>
+        <p class="lying-thanks" hidden>✓ Thank you! Your enquiry has been sent. We reply within one working day.</p>
+      </form>
+    </div>
+    <div id="lying-guess" hidden>
+      <p><strong>Both thanked you. Which enquiry actually arrived?</strong></p>
+      <button type="button" class="ghost-btn" data-guess="a">Form A arrived</button>
+      <button type="button" class="ghost-btn" data-guess="b">Form B arrived</button>
+    </div>
+    <div id="lying-reveal" hidden aria-live="polite"></div>
+  </section>
+
+  <section class="panel wide" aria-labelledby="pricing-h">
+    <h2 id="pricing-h"><span class="panel-no">E</span> Pricing — the receipt is the product</h2>
+    <p class="panel-note">Monitoring tools alert the agency. FormProof issues the monthly, client-ready proof receipt the agency puts in front of the client to justify the care-plan fee — with Uncertain never laundered into Delivered. Built for WordPress care-plan agencies managing 10–50 client sites.</p>
+    <div class="pricing-grid">
+      <div class="price-card"><h3>Studio</h3><p class="price">$29<small>/month</small></p><ul><li>Up to 10 client forms</li><li>Monthly proof receipt per form</li><li>Evidence tiers E1–E4 on every receipt</li></ul><button type="button" class="ghost-btn waitlist" data-tier="Studio $29">Join the waitlist</button></div>
+      <div class="price-card featured"><h3>Agency</h3><p class="price">$79<small>/month</small></p><ul><li>Up to 50 client forms</li><li>White-label client receipts</li><li>Unproven cap + stale-evidence alerts</li></ul><button type="button" class="ghost-btn waitlist" data-tier="Agency $79">Join the waitlist</button></div>
+      <div class="price-card"><h3>Per site</h3><p class="price">$3–5<small>/site/month</small></p><ul><li>Resold inside a $10–15 care-plan line item</li><li>One receipt the client can read in 10 seconds</li><li>Cancel per site, any month</li></ul><button type="button" class="ghost-btn waitlist" data-tier="Per site $3-5">Join the waitlist</button></div>
+    </div>
+    <p class="panel-note" id="waitlist-note">Waitlist clicks are intent signals, counted on this device only — they are not customers, and we will never report them as customers.</p>
+  </section>
+
+  <section class="method">
+    <h2>How the verdict works</h2>
+    <div class="method-grid">
+      <p><strong class="v-delivered">DELIVERED</strong> only on receipt evidence at tier <strong>E2 or higher</strong>, and the receipt prints the tier: <strong>E2</strong> auto-reply at the test address · <strong>E3</strong> notification copy at a canary address · <strong>E4</strong> human reply or CRM record. <strong>E1</strong> — a thank-you page or a cleared form — never earns the stamp.</p>
+      <p><strong class="v-uncertain">UNCERTAIN</strong> when the form said “sent” (or simply cleared) but no receipt evidence exists yet, inside the reply window. It is reported in its own column — never merged into delivered, never hidden.</p>
+      <p><strong class="v-noreply">NO REPLY</strong> when the window (72 hours by default) expires in silence. The form may have looked fine. Nobody answered — that is the finding.</p>
+    </div>
+    <p class="consent-note">FormProof tests only forms you own or manage with the owner’s consent. It never submits enquiries to third-party sites, never solves captchas, and never guesses a result it cannot evidence.</p>
+  </section>
+</main>
+
+<footer>
+  <span>FormProof — starter build. Scoring &amp; verdict logic are real and unit-tested; the three businesses are fictional seed data.</span>
+  <span>Built for the AWS Amplify “Amplify Your Ideas” hackathon · #commercial-potential</span>
+</footer>
+
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

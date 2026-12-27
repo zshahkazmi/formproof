@@ -1,0 +1,15 @@
+{
+  "name": "formproof",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Proof receipts for website enquiry forms: Delivered / Uncertain / No reply, on evidence only.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/logic.test.mjs",
+    "start": "python3 -m http.server 8000"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "license": "MIT"
+}

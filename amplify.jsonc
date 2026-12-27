@@ -1,0 +1,10 @@
+{
+  // AWS Amplify (Gen 3) app configuration. Commit this file.
+  // No secrets or environment variables here.
+  "name": "formproof",
+  "deploy": {
+    "install": "npm ci --ignore-scripts",
+    "build": "npm run build",
+    "output_directory": "dist"
+  }
+}
