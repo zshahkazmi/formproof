@@ -213,7 +213,7 @@ export function createServer() {
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.env.PORT || process.argv[1] === fileURLToPath(import.meta.url)) { // Amplify adapter loads entrypoint; argv check alone never fires there
   const port = Number(process.env.PORT || 8080);
   const host = process.env.HOST || "0.0.0.0";
   createServer().listen(port, host, () =>
