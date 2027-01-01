@@ -58,3 +58,25 @@ test("auditUrl scores fetched HTML and stays Unproven", async () => {
   assert.ok(r.health.score <= 59);
   assert.equal(r.finalUrl, "https://example.com/contact");
 });
+
+import { signReceipt, verifyReceipt, issueSignedReceipt, addWaitlist, rateLimited } from "../server.mjs";
+test("signed receipt verifies; any edit makes it INVALID", () => {
+  const { receipt, signature } = issueSignedReceipt({ token:"FP-2027-ABCDEFGH", siteName:"Mine", kind:"auto-reply",
+    evidenceText:"From: a@b.example\nThanks. Reference FP-2027-ABCDEFGH" });
+  assert.equal(receipt.verdict, "DELIVERED");
+  assert.equal(verifyReceipt(receipt, signature), true);
+  assert.equal(verifyReceipt({ ...receipt, verdict:"DELIVERED", tier:"E4" }, signature), false);
+  assert.equal(verifyReceipt({ ...receipt, siteName:"Forged Co" }, signature), false);
+  assert.equal(verifyReceipt(receipt, "deadbeef"), false);
+  assert.match(receipt.attestation, /SELF-ATTESTED/);
+});
+test("waitlist capture validates, dedupes, counts", () => {
+  assert.equal(addWaitlist("not-an-email","Studio $29").ok, false);
+  const a=addWaitlist("Owner@Agency.example","Studio $29");
+  const b=addWaitlist("owner@agency.example","Agency $79");
+  assert.equal(a.ok,true); assert.equal(b.already,true); assert.equal(a.count,b.count);
+});
+test("rate limit trips after limit", () => {
+  let limited=false; for(let i=0;i<5;i++) limited=rateLimited("203.0.113.9",3,60000);
+  assert.equal(limited,true);
+});

@@ -121,7 +121,7 @@ test('summary always shows the denominator', () => {
 });
 
 test('token format and paste-evidence receipt: matching token delivers at E2', () => {
-  assert.match(generateToken('seed'), /^FP-\d{4}-[A-Z0-9]{4}$/);
+  assert.match(generateToken('seed'), /^FP-\d{4}-[A-Z0-9]{8}$/);
   const r = issueReceipt({ token: 'FP-2027-AB12', siteName: 'My form', kind: 'auto-reply',
     submittedAt: T0, now: '2026-12-21T10:00:00Z',
     evidenceText: 'From: site@example.com\nDate: 2026-12-20T10:01:00Z\nThanks! Ref FP-2027-AB12' });
