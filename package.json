@@ -2,11 +2,11 @@
   "name": "formproof",
   "version": "0.1.0",
   "private": true,
-  "description": "Proof receipts for website enquiry forms: Delivered / Uncertain / No reply, on evidence only.",
+  "description": "Proof receipts for website enquiry forms: Delivered / Uncertain / No reply, on evidence only. Static front end + server-side URL audit API.",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/logic.test.mjs",
-    "start": "python3 -m http.server 8000"
+    "test": "node --test tests/logic.test.mjs tests/server.test.mjs",
+    "start": "node server.mjs"
   },
   "engines": {
     "node": ">=24"

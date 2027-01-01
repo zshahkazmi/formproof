@@ -282,13 +282,12 @@
     };
   }
 
-  /* ---- URL audit (browser-side, honest limits) ----
-     There is NO backend fetcher in this build, so there is no server-side
-     SSRF surface to claim protection for. The browser fetches the URL the
-     visitor typed, with credentials omitted; most sites block cross-origin
-     reads (CORS), and when that happens the UI says so and offers paste-HTML
-     instead. We still refuse obviously unsafe targets (localhost, private
-     IPs, credentials in the URL, non-http schemes) before any fetch. */
+  /* ---- URL audit (honest limits) ----
+     The page is fetched server-side by server.mjs (POST /api/audit) with
+     SSRF protection, because browser fetches are CORS-blocked by most
+     sites. normalizeAuditUrl below is the client-side pre-check; the
+     server re-validates everything, including DNS and every redirect hop.
+     Paste-HTML remains the fallback when a fetch fails. */
   function normalizeAuditUrl(raw) {
     var s = String(raw || '').trim();
     if (!s) return { ok: false, error: 'Enter a page URL first.' };
@@ -389,7 +388,7 @@
       limitations: [
         'HTML only: JavaScript-rendered forms may not appear in the fetched markup.',
         'Nothing was submitted, so confirmation-after-submit is unknown and delivery is Unproven (cap 59) until a consented E2+ test exists.',
-        'Browser fetch is subject to CORS; a blocked fetch proves nothing about the site.'
+        'A failed fetch proves nothing about the site; paste-HTML is the fallback.'
       ]
     };
   }

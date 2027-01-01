@@ -128,7 +128,10 @@
   document.getElementById('audit-form').addEventListener('submit', runAudit);
   runAudit();
 
-  /* ---- A2: live URL audit (browser fetch, CORS-honest) + paste fallback ---- */
+  /* ---- A2: live URL audit (server-side /api/audit) + paste fallback ----
+     The browser no longer fetches the audited site (CORS blocked most
+     sites). FormProof's own API fetches the markup server-side with SSRF
+     protection; if that fails, the paste-HTML fallback below still works. */
   function renderUrlAudit(r, sourceNote) {
     var box = document.getElementById('url-result');
     box.hidden = false;
@@ -150,25 +153,29 @@
     var status = document.getElementById('url-status');
     var norm = L.normalizeAuditUrl(document.getElementById('url-input').value);
     if (!norm.ok) { status.textContent = '✗ ' + norm.error; return; }
-    status.textContent = 'Fetching ' + norm.url + ' from your browser…';
+    status.textContent = 'Fetching ' + norm.url + ' server-side…';
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
-    fetch(norm.url, { mode: 'cors', credentials: 'omit',
-                      signal: ctrl ? ctrl.signal : undefined })
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 20000) : null;
+    fetch('/api/audit', { method: 'POST', credentials: 'omit',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url: norm.url }),
+        signal: ctrl ? ctrl.signal : undefined })
       .then(function (res) {
         if (timer) clearTimeout(timer);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.text();
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+          return data;
+        });
       })
-      .then(function (html) {
-        status.textContent = '✓ Fetched ' + html.length + ' bytes of HTML. Nothing was submitted to the site.';
-        renderUrlAudit(L.analyzeHtml(html, norm.url), 'Live fetch of ' + norm.url + '.');
+      .then(function (r) {
+        status.textContent = '✓ Fetched ' + (r.fetchedBytes || '?') +
+          ' bytes of HTML server-side. Nothing was submitted to the site.';
+        renderUrlAudit(r, 'Server-side fetch of ' + (r.finalUrl || norm.url) + '.');
       })
       .catch(function (err) {
         if (timer) clearTimeout(timer);
-        status.textContent = '✗ Browser fetch blocked (' + err.message + '). This is usually CORS — ' +
-          'the site does not allow other sites to read it. That proves nothing about the site. ' +
-          'Open the page, view-source, and paste the HTML below instead.';
+        status.textContent = '✗ ' + err.message +
+          ' You can still open the page, view-source, and paste the HTML below instead.';
         document.getElementById('paste-box').open = true;
       });
   });

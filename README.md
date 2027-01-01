@@ -25,17 +25,17 @@ markup only, nothing submitted): `docs/real-audits-2027-01-01.md`.
 No build step, no dependencies:
 
 ```sh
-npm test          # 27 tests
+npm test          # 34 tests (logic + server SSRF)
 npm run build     # writes dist/ (the 4 static files Amplify serves)
-python3 -m http.server 8000
-# open http://localhost:8000
+npm start         # node server.mjs — API + static locally
+# open http://localhost:8080
 ```
 
 ## What the app does today
 
 | Piece | What it does |
 |---|---|
-| URL audit | Paste a page URL: your **browser** fetches it (no backend fetcher, credentials omitted) and the markup is scored. Most sites block cross-origin reads (CORS) — the app says so and offers paste-the-HTML instead; a blocked fetch proves nothing. Local/private/credential URLs are refused before any fetch. Nothing is submitted to the audited site, and a page read is not delivery evidence, so a URL audit is always Unproven, capped at 59. |
+| URL audit | Paste a page URL: FormProof's **server** fetches the markup (`POST /api/audit`, `server.mjs`) — no CORS wall — and scores it. SSRF-protected: http/https only, no credentials or non-standard ports, DNS answers must all be public (private/loopback/link-local/CGNAT/reserved refused, IPv4+IPv6), redirects followed manually (max 3) with every hop re-validated, 12s timeout, 2MB cap, `text/html` only. Nothing is submitted to the audited site; a failed fetch proves nothing and paste-the-HTML is the fallback. A page read is not delivery evidence, so a URL audit is always Unproven, capped at 59. |
 | Form-health audit | 9 weighted checks summing to 100, each with a written reason. Unknowns score as unknown, never assumed good. |
 | **The Unproven cap** | No evidence-backed test (tier E2+) in the last 30 days → the score displays as **Unproven, capped at 59**, however pretty the form is. A beautiful form nobody proved delivers does not get an A. |
 | Verdict engine | Delivered only on receipt evidence at tier E2 or higher; the tier is printed on the receipt. |
@@ -59,7 +59,7 @@ shows its denominator ("1 of 1 settled, 2 uncertain") — never a bare 100%.
 
 ## What's real vs seeded — honestly
 
-**Real, working, unit-tested (27 tests):** `logic.js` — scoring with the
+**Real, working, unit-tested (34 tests):** `logic.js` — scoring with the
 Unproven cap, verdicts with evidence tiers, token generation, paste-evidence
 parsing and receipt issuing, summary with denominator, URL normalisation
 (private/local/credential refusal) and HTML analysis (enquiry-form detection
@@ -71,10 +71,12 @@ hand-written timelines, so every verdict is visible without an account. They
 are shown in a different treatment from a real issued receipt. The demo clock
 is fixed so verdicts don't drift.
 
-**Not built yet:** a *server-side* URL fetcher (today's URL audit fetches
-from the visitor's browser and is CORS-limited; there is no backend, so no
-server-side SSRF surface is claimed), Amplify Auth/Data backend, saved
-sites, scheduled tests. Those are the next build steps; the Amplify skill
+**Also real:** the server-side URL fetcher (`server.mjs`, SSRF controls
+above; one honest residual: DNS is checked, then fetch re-resolves, so a
+hostile DNS could rebind between check and connect — address pinning is
+not claimed).
+
+**Not built yet:** Amplify Auth/Data backend, saved sites, scheduled tests. Those are the next build steps; the Amplify skill
 proof log is in `docs/agent-toolkit-proof.md` and is not backdated — the
 2027-01-01 deploy was console-driven, and skill-command use is logged
 honestly as still to come.
@@ -89,15 +91,18 @@ exactly that.
 
 ## Deploy shape
 
-Static front end for AWS Amplify (Gen 3): `amplify.jsonc` in the repo root
-runs `npm ci --ignore-scripts`, then `npm run build`, and serves `dist/`
-(index.html, styles.css, logic.js, app.js). No secrets in `amplify.jsonc`;
-`.amplify/`, `.secrets/` and `amplify.local.json` are git-ignored.
-Running cost so far: $0.00. Live since 2027-01-01 at
-https://formproof.amplify.app on the Amplify Basic plan ($0/month; when an
-allowance runs out the resource pauses instead of billing), AWS Free plan
-with $100 credits loaded, no database, no other AWS services called. Other
-AWS services, if ever called, bill separately — this app calls none today.
+Static front end + Node API for AWS Amplify (Gen 3): `amplify.jsonc` runs
+`npm ci --ignore-scripts`, then `npm run build` plus the Amplify Gen3 Node
+adapter (`@aws-amplifygen3/adapter-nodejs build --entrypoint server.mjs
+--route /api --static-dir dist`), output `.amplify/` (git-ignored, as are
+`.secrets/` and `amplify.local.json`). No secrets in `amplify.jsonc`, zero
+npm dependencies in the app itself. Running cost so far: $0.00. Live since
+2027-01-01 at https://formproof.amplify.app on the Amplify Basic plan
+($0/month; when an allowance runs out the resource pauses instead of
+billing), AWS Free plan with $100 credits loaded, no database, no Auth/Data
+backend yet. The `/api/audit` route runs inside the same Amplify app; if
+usage ever exceeds the Basic allowance the resource pauses rather than
+billing, and any future AWS services would bill separately.
 
 ## Licence
 

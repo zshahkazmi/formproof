@@ -43,7 +43,7 @@
           <input type="url" id="url-input" placeholder="https://your-site.example/contact" autocomplete="off">
         </label>
         <button type="submit" class="run-btn" id="url-run">Fetch &amp; audit →</button>
-        <p class="panel-note"><strong>Honest limits:</strong> there is no FormProof backend fetcher — your browser fetches the page directly, with no credentials. Most sites block cross-origin reads (CORS), so the fetch often fails; that failure proves nothing about the site. When it is blocked, paste the page HTML below instead. Nothing is ever submitted to the audited site, and a page read is not delivery evidence, so a URL audit is always <strong>Unproven, capped at 59</strong> until a consented E2+ test exists.</p>
+        <p class="panel-note"><strong>Honest limits:</strong> FormProof fetches the page server-side (a GET of markup only — nothing is ever submitted to the audited site), with SSRF protection: public http/https pages only, private/reserved addresses refused, redirects re-checked, 12-second timeout, 2MB cap. JavaScript-rendered forms may not appear in the markup, and a page read is not delivery evidence, so a URL audit is always <strong>Unproven, capped at 59</strong> until a consented E2+ test exists. If the fetch fails, paste the page HTML below instead.</p>
         <p class="panel-note" id="url-status" aria-live="polite"></p>
         <div id="url-result" hidden>
           <p class="grade-line">URL AUDIT <span id="url-score" class="grade">–</span></p>

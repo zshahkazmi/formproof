@@ -1,10 +1,12 @@
 {
   // AWS Amplify (Gen 3) app configuration. Commit this file.
   // No secrets or environment variables here.
+  // Static front end (dist/) + Node API route (/api -> server.mjs)
+  // via the Amplify Gen3 Node adapter.
   "name": "formproof",
   "deploy": {
     "install": "npm ci --ignore-scripts",
-    "build": "npm run build",
-    "output_directory": "dist"
+    "build": "npm run build && npx --yes @aws-amplifygen3/adapter-nodejs build --entrypoint server.mjs --route /api --static-dir dist",
+    "output_directory": ".amplify"
   }
 }
