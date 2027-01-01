@@ -44,3 +44,5 @@ support resolves the zero-quota block (case 179836180500817), and log
 that command output here. Until then, install is proven; use is not yet.
 
 | 2027-01-01 09:35-09:43 PKT | AWS account-ready email arrived 2026-12-31 22:04 PKT; Gen3 quotas in ap-southeast-2 now applied (Max apps 25). Amplify app `formproof` created from GitHub main in console (Basic/free, no database); first build failed `npm ci` (repo missing package-lock.json/scripts), files added (commits 6df90a6, 5d47c31), redeploy succeeded. Live: https://formproof.amplify.app | Deployment t9g0gktnps Succeeded, page verified loading. Note honestly: this deploy was console-driven, not yet a CLI/skill-command deploy; skill-command use still to be logged when AWS credentials are available to the agent. |
+
+| 2027-01-01 20:18 PKT | Owner approved AWS CLI login (remote, ap-southeast-2). `aws amplifygen3 app list` -> formproof. Skill-route preview deploy: `aws amplifygen3 deploy` (preview, production untouched) | Deployment ok4235y543 succeeded in 15s, https://preview-xvnj--formproof.amplify.app answers 200. Skill installed AND used. |
