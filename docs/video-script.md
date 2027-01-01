@@ -21,9 +21,9 @@ on-screen actions in brackets. Total spoken words ≈ 330 (≈2:30 at a calm
   keep it in frame for two seconds.
 - The three receipt specimens are fictional seed data, labelled in the
   UI — keep the "FICTIONAL" tag visible; do not present them as clients.
-- URL audit: if the live fetch is CORS-blocked on camera, keep that in
-  the video and use the paste-HTML fallback — the honest limit is part
-  of the pitch. Pre-copy the page HTML to the clipboard before recording.
+- URL audit: fetch is server-side now (no CORS wall). If a fetch still
+  fails on camera, keep that in the video and use the paste-HTML
+  fallback — the honest limit is part of the pitch.
 - Prepare the token auto-reply text in a notes window before recording,
   with the exact token the page issued; re-issue if the token changes.
-- Do not claim customers, revenue, or a backend. Waitlist = intent clicks.
+- Do not claim customers, revenue, or an Auth/Data backend (the audit API route is real; saved sites are not built). Waitlist = intent clicks.

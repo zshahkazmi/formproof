@@ -6,10 +6,10 @@ site**) and run through the same `analyzeHtml` + `scoreFormHealth` code the
 live app uses. This is a markup audit, not a delivery test: confirmation
 after submit is unknown, no evidence tier is claimed, and every score is
 **Unproven** until a consented E2+ test exists. JavaScript-rendered forms
-may not appear in fetched HTML. Note the in-app URL audit fetches from the
-visitor's browser and is subject to CORS; these three fetches were made
-from the build workspace, so they do not prove the browser fetch will
-succeed for the same pages.
+may not appear in fetched HTML. Note: at the time of these audits the
+in-app URL audit fetched from the visitor's browser and was CORS-blocked
+on real sites; it now fetches server-side (`POST /api/audit`, SSRF-
+protected). These three fetches were made from the build workspace.
 
 What the three audits show, in one line each: our own live app scores raw
 82 but is capped at 59 Unproven (we have not run an E2+ test on it — the
@@ -93,3 +93,12 @@ Findings:
   browser receives, scored by published rules.
 - Next step for a real receipt on any of these would be a consented test
   enquiry by the site's owner/manager with a FormProof token (E2+).
+
+## Update — server-side audit verified locally (2027-01-01)
+
+After the CORS fix, the same server-side audit path was run against
+https://checkmymot.com/ (the owner's own site): **49/100, grade D,
+Unproven** — the homepage carries a 1-field MOT plate form, not an
+enquiry form; no response-time promise, no auto-reply claim, no tel:/mailto:
+route in the markup. Private/reserved targets (e.g. cloud metadata
+169.254.169.254, localhost) are refused with HTTP 400 before any fetch.

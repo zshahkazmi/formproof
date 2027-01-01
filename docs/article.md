@@ -73,13 +73,17 @@ or hesitate — and that thirty seconds of doubt is the entire sales pitch.
 From the thank-you page alone, there is no way to tell. You need a
 receipt.
 
-The URL audit reads a page's markup from your browser and scores what a
-visitor meets. Honestly stated limits: there is no backend fetcher yet,
-so most sites will block the cross-origin read (CORS), in which case the
-app says so and offers paste-the-HTML instead. Nothing is submitted to
-the audited site, JavaScript-rendered forms may not appear in markup, and
-a page read is not delivery evidence — so a URL audit is always Unproven,
-capped at 59, until a consented test exists.
+The URL audit reads a page's markup and scores what a visitor meets. The
+first version fetched from the visitor's browser — and most sites blocked
+the cross-origin read (CORS), including our own test site. So FormProof
+now fetches server-side, through a small Node API route on the same
+Amplify app, with SSRF protection: public http/https pages only, DNS
+answers must all be public addresses, every redirect hop re-validated,
+a 12-second timeout and a 2MB cap. Honestly stated limits: nothing is
+submitted to the audited site, JavaScript-rendered forms may not appear
+in markup, a failed fetch proves nothing (paste-the-HTML is the
+fallback), and a page read is not delivery evidence — so a URL audit is
+always Unproven, capped at 59, until a consented test exists.
 
 ## Who pays, and why
 
@@ -96,20 +100,20 @@ as customers.
 
 ## What it cost to build and run
 
-Cost so far: **$0.00.** FormProof is a static front end — four files, no
-dependencies, no database, no paid APIs — deployed on AWS Amplify
-(Gen 3) in the Asia Pacific (Sydney) region on the Basic plan, which is
-$0/month; when an allowance runs out the resource pauses instead of
-billing. The AWS account is on the Free plan with $100 in credits loaded,
-and the app calls no other AWS services today, so there is nothing else
-to meter. Build and test run on Node's built-in test runner (27 tests)
-with zero npm dependencies, which also keeps the supply chain boring.
-The honest cost caveat: the moment FormProof adds a backend — saved
-sites, scheduled consented tests, a server-side fetcher with proper SSRF
-controls, email ingestion — those services bill separately and the cost
-section will be rewritten with real numbers. Until then, the receipt
-ledger runs entirely in the browser, and the running cost of proving
-your form works is, fittingly, nothing but the evidence.
+Cost so far: **$0.00.** FormProof is a static front end plus one small
+Node API route for the server-side audit fetch — zero npm dependencies,
+no database, no paid APIs — deployed on AWS Amplify (Gen 3) in the Asia
+Pacific (Sydney) region on the Basic plan, which is $0/month; when an
+allowance runs out the resource pauses instead of billing. The AWS
+account is on the Free plan with $100 in credits loaded, and the app
+calls no other AWS services today (no Auth/Data backend yet), so there
+is nothing else to meter. Build and test run on Node's built-in test
+runner (34 tests, including SSRF refusal tests) with zero npm
+dependencies, which also keeps the supply chain boring. The honest cost
+caveat: saved sites, scheduled consented tests and email ingestion would
+add services that bill separately, and this section will be rewritten
+with real numbers when they land. Until then, the running cost of
+proving your form works is, fittingly, nothing but the evidence.
 
 Uncertain is not a failure state. It is an honest one. FormProof simply
 refuses to launder it into Delivered — and hands the agency a receipt
