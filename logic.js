@@ -102,7 +102,9 @@
       : check('autoreply', 'Auto-reply claimed', 0, 10, 'No auto-reply mentioned — the visitor gets no proof their enquiry arrived.'));
 
     var conf = input.confirmationShown;
-    checks.push(conf === 'yes'
+    checks.push(!input.formPresent
+      ? check('confirmation', 'Confirmation after submit', 0, 10, 'No form, so no confirmation to show.')
+      : conf === 'yes'
       ? check('confirmation', 'Confirmation after submit', 10, 10, 'A clear confirmation is shown after submitting.')
       : conf === 'unknown'
         ? check('confirmation', 'Confirmation after submit', 4, 10, 'Confirmation behaviour not verified — partial credit only, never assumed.')
@@ -280,7 +282,120 @@
     };
   }
 
+  /* ---- URL audit (browser-side, honest limits) ----
+     There is NO backend fetcher in this build, so there is no server-side
+     SSRF surface to claim protection for. The browser fetches the URL the
+     visitor typed, with credentials omitted; most sites block cross-origin
+     reads (CORS), and when that happens the UI says so and offers paste-HTML
+     instead. We still refuse obviously unsafe targets (localhost, private
+     IPs, credentials in the URL, non-http schemes) before any fetch. */
+  function normalizeAuditUrl(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return { ok: false, error: 'Enter a page URL first.' };
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s;
+    var u;
+    try { u = new URL(s); } catch (e) { return { ok: false, error: 'That does not parse as a URL.' }; }
+    if (u.protocol !== 'https:' && u.protocol !== 'http:')
+      return { ok: false, error: 'Only http:// and https:// pages can be audited.' };
+    if (u.username || u.password)
+      return { ok: false, error: 'URLs with embedded credentials are refused.' };
+    var host = u.hostname.toLowerCase();
+    if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') ||
+        /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host === '::1' || host === '0.0.0.0')
+      return { ok: false, error: 'Local / private-network addresses are refused — audit a public page.' };
+    return { ok: true, url: u.href, https: u.protocol === 'https:', host: host };
+  }
+
+  function countMatches(re, s) { var m = s.match(re); return m ? m.length : 0; }
+
+  /* Pure HTML analysis (regex-based so it runs identically in the browser
+     and in Node tests). It reads markup only: it never submits anything,
+     so confirmation-after-submit stays 'unknown' and no evidence tier is
+     claimed — the Unproven cap therefore always applies to a URL audit. */
+  function analyzeHtml(html, pageUrl) {
+    html = String(html || '');
+    var lower = html.toLowerCase();
+    var norm = normalizeAuditUrl(pageUrl || 'https://example.invalid/');
+    var https = norm.ok ? norm.https : false;
+
+    var formBlocks = html.match(/<form\b[\s\S]*?<\/form>/gi) || [];
+    /* Prefer the form that looks like an enquiry form (has a textarea or an
+       email field); otherwise the largest form on the page. */
+    var best = null, bestScore = -Infinity;
+    formBlocks.forEach(function (block) {
+      var b = block.toLowerCase();
+      var score = countMatches(/<textarea\b/g, b) * 3 +
+        countMatches(/type\s*=\s*["']?email/g, b) * 2 +
+        countMatches(/<(input|select|textarea)\b/g, b);
+      if (/search|newsletter|subscribe|login|sign[- ]?in|language-switcher|lang_form/.test(b) &&
+          !/<textarea\b/.test(b) && !/type\s*=\s*["']?email/.test(b)) return; /* not an enquiry form */
+      if (score > bestScore) { bestScore = score; best = block; }
+    });
+    var formPresent = !!best;
+    var scope = best || '';
+    var fieldTags = scope.match(/<(input|select|textarea)\b[^>]*>/gi) || [];
+    var fields = fieldTags.filter(function (t) {
+      return !/type\s*=\s*["']?(hidden|submit|button|image|reset|checkbox|radio)\b/i.test(t);
+    });
+    var labelCount = countMatches(/<label\b/gi, scope);
+    var ariaCount = countMatches(/aria-label\s*=/gi, scope);
+    var placeholderCount = countMatches(/placeholder\s*=/gi, scope);
+    var labelsPresent = fields.length > 0 && (labelCount + ariaCount) >= Math.ceil(fields.length / 2);
+
+    var captcha = 'unknown';
+    if (/recaptcha|g-recaptcha|hcaptcha|turnstile|cf-turnstile/.test(lower)) captcha = 'checkbox';
+    else if (/<input[^>]*type\s*=\s*["']?hidden[^>]*name\s*=\s*["'][^"']*(honey|bot-field|hp-field)/i.test(scope) ||
+             /class\s*=\s*["'][^"']*honeypot/i.test(scope)) captcha = 'invisible';
+    else if (formPresent) captcha = 'none';
+
+    var promiseHours = null;
+    var pm = lower.match(/(?:reply|respond|response|get back)[^<]{0,60}?within\s+(\d+)\s*(hour|hr|day|working day)/) ||
+             lower.match(/within\s+(\d+)\s*(hour|hr|day|working day)[^<]{0,40}?(?:reply|respond|response)/);
+    if (pm) promiseHours = /day/.test(pm[2]) ? Number(pm[1]) * 24 : Number(pm[1]);
+    else if (/reply within one working day|respond within one working day|within 24 hours/.test(lower)) promiseHours = 24;
+
+    var autoReplyClaimed = /auto[- ]?reply|automatic (confirmation|reply|email)|confirmation email|we (will|'ll) (send|email) you a confirmation/.test(lower);
+    var hasMailto = /href\s*=\s*["']mailto:/i.test(html);
+    var hasTel = /href\s*=\s*["']tel:/i.test(html);
+
+    var input = {
+      formPresent: formPresent,
+      fieldCount: fields.length,
+      labelsPresent: labelsPresent,
+      captcha: captcha,
+      responsePromiseHours: promiseHours,
+      autoReplyClaimed: autoReplyClaimed,
+      confirmationShown: 'unknown', /* markup cannot prove post-submit behaviour */
+      contactAlternatives: (hasMailto ? 1 : 0) + (hasTel ? 1 : 0),
+      https: https,
+      evidenceTier: 'E1', evidenceAgeDays: null /* a page read is not delivery evidence */
+    };
+    var findings = [];
+    findings.push(formBlocks.length + ' form(s) in the markup' +
+      (formPresent ? '; audited the most enquiry-like one (' + fields.length + ' visible fields).'
+                   : '; none of them is an enquiry form (search / newsletter / language forms do not count).'));
+    findings.push(labelCount + ' <label> element(s), ' + ariaCount + ' aria-label(s), ' +
+      placeholderCount + ' placeholder(s) in that form.');
+    findings.push('Captcha signal: ' + captcha + ' (markup signal only — invisible protection may not appear in HTML).');
+    findings.push(hasMailto || hasTel
+      ? 'Alternative contact routes in markup: ' + [hasTel ? 'tel: link' : null, hasMailto ? 'mailto: link' : null].filter(Boolean).join(', ') + '.'
+      : 'No tel: or mailto: link found in the markup.');
+    return {
+      url: norm.ok ? norm.url : String(pageUrl || ''),
+      input: input,
+      health: scoreFormHealth(input),
+      findings: findings,
+      limitations: [
+        'HTML only: JavaScript-rendered forms may not appear in the fetched markup.',
+        'Nothing was submitted, so confirmation-after-submit is unknown and delivery is Unproven (cap 59) until a consented E2+ test exists.',
+        'Browser fetch is subject to CORS; a blocked fetch proves nothing about the site.'
+      ]
+    };
+  }
+
   return { scoreFormHealth: scoreFormHealth, verdict: verdict, summarize: summarize,
            evidenceTier: evidenceTier, EVIDENCE_TIERS: EVIDENCE_TIERS,
-           generateToken: generateToken, parseEvidence: parseEvidence, issueReceipt: issueReceipt };
+           generateToken: generateToken, parseEvidence: parseEvidence, issueReceipt: issueReceipt,
+           normalizeAuditUrl: normalizeAuditUrl, analyzeHtml: analyzeHtml };
 });

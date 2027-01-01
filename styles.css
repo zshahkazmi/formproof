@@ -133,3 +133,10 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 34px;display:flex;justify-c
 .price small{font-size:13px;color:var(--muted)}
 .price-card ul{color:var(--muted);font-size:14px;padding-left:18px;margin:0 0 16px}
 @media(max-width:900px){.lying-grid,.pricing-grid{grid-template-columns:1fr}}
+#url-audit-form{display:flex;flex-direction:column;gap:12px;font-size:14px;margin-bottom:8px}
+#url-audit-form label{display:flex;flex-direction:column;gap:5px;color:var(--muted)}
+#url-audit-form input[type=url],#url-audit-form textarea{background:var(--bench);border:1px solid var(--line);color:var(--text);padding:9px 10px;border-radius:3px;font-family:var(--mono);font-size:14px}
+#url-status{font-family:var(--mono);font-size:13px}
+.findings{color:var(--muted);font-size:13px;padding-left:18px}
+#paste-box summary{cursor:pointer;color:var(--amber);font-family:var(--mono);font-size:13px;margin:6px 0}
+hr{border:none;border-top:1px dashed var(--line);margin:18px 0}

@@ -37,6 +37,30 @@
     <section class="panel audit" aria-labelledby="audit-h">
       <h2 id="audit-h"><span class="panel-no">A</span> Form-health audit</h2>
       <p class="panel-note">Describe what a visitor meets on the page. Every point has a reason you can read. <strong>No evidence-backed test in 30 days? The score is capped at 59 — Unproven</strong>, however pretty the form looks.</p>
+
+      <form id="url-audit-form">
+        <label>Audit a live page by URL (your own site, or one you manage)
+          <input type="url" id="url-input" placeholder="https://your-site.example/contact" autocomplete="off">
+        </label>
+        <button type="submit" class="run-btn" id="url-run">Fetch &amp; audit →</button>
+        <p class="panel-note"><strong>Honest limits:</strong> there is no FormProof backend fetcher — your browser fetches the page directly, with no credentials. Most sites block cross-origin reads (CORS), so the fetch often fails; that failure proves nothing about the site. When it is blocked, paste the page HTML below instead. Nothing is ever submitted to the audited site, and a page read is not delivery evidence, so a URL audit is always <strong>Unproven, capped at 59</strong> until a consented E2+ test exists.</p>
+        <p class="panel-note" id="url-status" aria-live="polite"></p>
+        <div id="url-result" hidden>
+          <p class="grade-line">URL AUDIT <span id="url-score" class="grade">–</span></p>
+          <p class="score-note" id="url-note"></p>
+          <ol class="ledger" id="url-ledger"></ol>
+          <ul class="findings" id="url-findings"></ul>
+        </div>
+        <details id="paste-box">
+          <summary>Fetch blocked? Paste the page HTML instead</summary>
+          <label>Page HTML (view-source → copy all)
+            <textarea id="paste-html" rows="6" placeholder="&lt;html&gt;…&lt;/html&gt;"></textarea>
+          </label>
+          <button type="button" class="ghost-btn" id="paste-run">Audit pasted HTML →</button>
+        </details>
+      </form>
+      <hr>
+      <p class="panel-note">…or describe the form manually:</p>
       <form id="audit-form">
         <label class="row-check"><input type="checkbox" id="f-present" checked> Enquiry form present on the page</label>
         <div class="grid2">

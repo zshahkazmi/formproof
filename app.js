@@ -128,6 +128,60 @@
   document.getElementById('audit-form').addEventListener('submit', runAudit);
   runAudit();
 
+  /* ---- A2: live URL audit (browser fetch, CORS-honest) + paste fallback ---- */
+  function renderUrlAudit(r, sourceNote) {
+    var box = document.getElementById('url-result');
+    box.hidden = false;
+    document.getElementById('url-score').textContent =
+      r.health.score + '/100 · GRADE ' + r.health.grade + ' · UNPROVEN';
+    document.getElementById('url-note').textContent = sourceNote +
+      (r.health.capped ? ' Raw score ' + r.health.rawScore + ' — capped at 59. ' : ' ') +
+      r.health.capReason;
+    document.getElementById('url-ledger').innerHTML = r.health.checks.map(function (c) {
+      return '<li class="' + c.status + '"><span class="pts">' + c.points +
+        '<small>/' + c.max + '</small></span><span class="why"><strong>' + c.label +
+        '.</strong> ' + c.reason + '</span></li>';
+    }).join('');
+    document.getElementById('url-findings').innerHTML =
+      r.findings.concat(r.limitations).map(function (f) { return '<li>' + f + '</li>'; }).join('');
+  }
+  document.getElementById('url-audit-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var status = document.getElementById('url-status');
+    var norm = L.normalizeAuditUrl(document.getElementById('url-input').value);
+    if (!norm.ok) { status.textContent = '✗ ' + norm.error; return; }
+    status.textContent = 'Fetching ' + norm.url + ' from your browser…';
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+    fetch(norm.url, { mode: 'cors', credentials: 'omit',
+                      signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) {
+        if (timer) clearTimeout(timer);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function (html) {
+        status.textContent = '✓ Fetched ' + html.length + ' bytes of HTML. Nothing was submitted to the site.';
+        renderUrlAudit(L.analyzeHtml(html, norm.url), 'Live fetch of ' + norm.url + '.');
+      })
+      .catch(function (err) {
+        if (timer) clearTimeout(timer);
+        status.textContent = '✗ Browser fetch blocked (' + err.message + '). This is usually CORS — ' +
+          'the site does not allow other sites to read it. That proves nothing about the site. ' +
+          'Open the page, view-source, and paste the HTML below instead.';
+        document.getElementById('paste-box').open = true;
+      });
+  });
+  document.getElementById('paste-run').addEventListener('click', function () {
+    var html = document.getElementById('paste-html').value;
+    var status = document.getElementById('url-status');
+    if (!html.trim()) { status.textContent = '✗ Paste the page HTML first.'; return; }
+    var norm = L.normalizeAuditUrl(document.getElementById('url-input').value || 'https://pasted.example/');
+    status.textContent = '✓ Auditing ' + html.length + ' bytes of pasted HTML.';
+    renderUrlAudit(L.analyzeHtml(html, norm.ok ? norm.url : 'https://pasted.example/'),
+      'Pasted HTML audit.');
+  });
+
   /* ---- C: token + paste evidence ---- */
   var token = L.generateToken();
   var tokenEl = document.getElementById('token-value');

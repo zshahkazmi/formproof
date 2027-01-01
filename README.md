@@ -15,12 +15,17 @@ of the client to justify the care-plan fee. We sell the receipt, not the ping.
 Built for the AWS Amplify "Amplify Your Ideas" hackathon
 (#commercial-potential) by Zaigham Abbas (@zshahkazmi).
 
+**Live: https://formproof.amplify.app** (AWS Amplify Gen 3, Sydney
+ap-southeast-2, Basic/free). Article: `docs/article.md` · Video script:
+`docs/video-script.md` · Three real public-site audits (2027-01-01,
+markup only, nothing submitted): `docs/real-audits-2027-01-01.md`.
+
 ## Run it locally
 
 No build step, no dependencies:
 
 ```sh
-npm test          # 21 tests
+npm test          # 27 tests
 npm run build     # writes dist/ (the 4 static files Amplify serves)
 python3 -m http.server 8000
 # open http://localhost:8000
@@ -30,6 +35,7 @@ python3 -m http.server 8000
 
 | Piece | What it does |
 |---|---|
+| URL audit | Paste a page URL: your **browser** fetches it (no backend fetcher, credentials omitted) and the markup is scored. Most sites block cross-origin reads (CORS) — the app says so and offers paste-the-HTML instead; a blocked fetch proves nothing. Local/private/credential URLs are refused before any fetch. Nothing is submitted to the audited site, and a page read is not delivery evidence, so a URL audit is always Unproven, capped at 59. |
 | Form-health audit | 9 weighted checks summing to 100, each with a written reason. Unknowns score as unknown, never assumed good. |
 | **The Unproven cap** | No evidence-backed test (tier E2+) in the last 30 days → the score displays as **Unproven, capped at 59**, however pretty the form is. A beautiful form nobody proved delivers does not get an A. |
 | Verdict engine | Delivered only on receipt evidence at tier E2 or higher; the tier is printed on the receipt. |
@@ -53,20 +59,25 @@ shows its denominator ("1 of 1 settled, 2 uncertain") — never a bare 100%.
 
 ## What's real vs seeded — honestly
 
-**Real, working, unit-tested (21 tests):** `logic.js` — scoring with the
+**Real, working, unit-tested (27 tests):** `logic.js` — scoring with the
 Unproven cap, verdicts with evidence tiers, token generation, paste-evidence
-parsing and receipt issuing, summary with denominator. The audit bench, token
-bench, Lying Thank-You Page and pricing waitlist all run on it.
+parsing and receipt issuing, summary with denominator, URL normalisation
+(private/local/credential refusal) and HTML analysis (enquiry-form detection
+that excludes search/newsletter/language forms). The audit bench, URL audit,
+token bench, Lying Thank-You Page and pricing waitlist all run on it.
 
 **Seeded, labelled in the UI:** three fictional demo businesses with
 hand-written timelines, so every verdict is visible without an account. They
 are shown in a different treatment from a real issued receipt. The demo clock
 is fixed so verdicts don't drift.
 
-**Not built yet:** server-side URL audit (the audit bench takes described
-inputs; it does not fetch a site), Amplify Auth/Data backend, saved sites.
-Those are the next build steps; the Amplify skill proof log is in
-`docs/agent-toolkit-proof.md` and is not backdated.
+**Not built yet:** a *server-side* URL fetcher (today's URL audit fetches
+from the visitor's browser and is CORS-limited; there is no backend, so no
+server-side SSRF surface is claimed), Amplify Auth/Data backend, saved
+sites, scheduled tests. Those are the next build steps; the Amplify skill
+proof log is in `docs/agent-toolkit-proof.md` and is not backdated — the
+2027-01-01 deploy was console-driven, and skill-command use is logged
+honestly as still to come.
 
 ## Consent boundary and limitations
 
@@ -82,10 +93,11 @@ Static front end for AWS Amplify (Gen 3): `amplify.jsonc` in the repo root
 runs `npm ci --ignore-scripts`, then `npm run build`, and serves `dist/`
 (index.html, styles.css, logic.js, app.js). No secrets in `amplify.jsonc`;
 `.amplify/`, `.secrets/` and `amplify.local.json` are git-ignored.
-Running cost so far: $0.00 — nothing is deployed yet, and no paid service
-is in the plan. The Amplify Basic plan is $0/month; when an allowance runs
-out the resource pauses instead of billing. Other AWS services, if ever
-called, bill separately — this app calls none today.
+Running cost so far: $0.00. Live since 2027-01-01 at
+https://formproof.amplify.app on the Amplify Basic plan ($0/month; when an
+allowance runs out the resource pauses instead of billing), AWS Free plan
+with $100 credits loaded, no database, no other AWS services called. Other
+AWS services, if ever called, bill separately — this app calls none today.
 
 ## Licence
 
