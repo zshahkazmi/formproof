@@ -23,9 +23,42 @@
     </div>
   </div>
   <p class="rule-strip">THE ONE RULE — <strong>UNCERTAIN NEVER COUNTS AS DELIVERED.</strong> A form that merely cleared is not evidence.</p>
+  <nav class="cta-row">
+    <a class="cta primary" href="#lying">Try the Lying Thank-You Page ↓</a>
+    <a class="cta" href="#audit">Audit your form ↓</a>
+    <a class="cta" href="#prove">Prove one form yourself ↓</a>
+  </nav>
+  <p class="arch-strip">AWS Amplify Gen3 · Node API (SSRF-safe fetcher) · server-signed receipts (HMAC) · $0 on Basic/free</p>
 </header>
 
 <main>
+  <section class="panel wide" aria-labelledby="lying-h" id="lying">
+    <h2 id="lying-h"><span class="panel-no">A</span> The Lying Thank-You Page</h2>
+    <p class="panel-note">Two demo forms, both ours, both on this page. One is wired correctly. One silently delivers nothing — it clears, it thanks you, and your enquiry goes nowhere. Send a test enquiry to both, guess which one arrived, then look at the evidence. <em>Honest scope: these two forms and their demo inbox run in your browser; no real email is sent. The point is the 30 seconds of doubt — and what counts as proof.</em></p>
+    <div class="lying-grid">
+      <form class="lying-form" id="lying-a">
+        <h3>Form A — “Get a quote”</h3>
+        <label>Your name<input type="text" name="name" value="Test Visitor" required></label>
+        <label>Message<textarea name="msg" rows="3" required>Please send me a quote.</textarea></label>
+        <button type="submit" class="run-btn">Send enquiry</button>
+        <p class="lying-thanks" hidden>✓ Thank you! Your enquiry has been sent. We reply within one working day.</p>
+      </form>
+      <form class="lying-form" id="lying-b">
+        <h3>Form B — “Get a quote”</h3>
+        <label>Your name<input type="text" name="name" value="Test Visitor" required></label>
+        <label>Message<textarea name="msg" rows="3" required>Please send me a quote.</textarea></label>
+        <button type="submit" class="run-btn">Send enquiry</button>
+        <p class="lying-thanks" hidden>✓ Thank you! Your enquiry has been sent. We reply within one working day.</p>
+      </form>
+    </div>
+    <div id="lying-guess" hidden>
+      <p><strong>Both thanked you. Which enquiry actually arrived?</strong></p>
+      <button type="button" class="ghost-btn" data-guess="a">Form A arrived</button>
+      <button type="button" class="ghost-btn" data-guess="b">Form B arrived</button>
+    </div>
+    <div id="lying-reveal" hidden aria-live="polite"></div>
+  </section>
+
   <section class="summary-strip" aria-label="Demo ledger summary">
     <div class="sum-cell delivered"><span class="sum-num" id="sum-delivered">–</span><span class="sum-label">DELIVERED<br><small>receipt evidence</small></span></div>
     <div class="sum-cell uncertain"><span class="sum-num" id="sum-uncertain">–</span><span class="sum-label">UNCERTAIN<br><small>counted separately, always</small></span></div>
@@ -34,8 +67,8 @@
   </section>
 
   <div class="bench">
-    <section class="panel audit" aria-labelledby="audit-h">
-      <h2 id="audit-h"><span class="panel-no">A</span> Form-health audit</h2>
+    <section class="panel audit" aria-labelledby="audit-h" id="audit">
+      <h2 id="audit-h"><span class="panel-no">B</span> Form-health audit</h2>
       <p class="panel-note">Describe what a visitor meets on the page. Every point has a reason you can read. <strong>No evidence-backed test in 30 days? The score is capped at 59 — Unproven</strong>, however pretty the form looks.</p>
 
       <form id="url-audit-form">
@@ -120,7 +153,7 @@
     </section>
 
     <section class="panel receipts" aria-labelledby="receipt-h">
-      <h2 id="receipt-h"><span class="panel-no">B</span> Proof receipts</h2>
+      <h2 id="receipt-h"><span class="panel-no">C</span> Proof receipts</h2>
       <p class="panel-note">Consented test enquiries, timed. Pick a specimen — the receipt shows exactly what evidence exists, and what does not. <em>All three businesses below are fictional demo data, shown in a different treatment from a real receipt.</em></p>
       <div class="specimens" id="specimens" role="listbox" aria-label="Fictional demo businesses"></div>
 
@@ -144,9 +177,9 @@
   </div>
 
 
-  <section class="panel wide" aria-labelledby="token-h">
-    <h2 id="token-h"><span class="panel-no">C</span> Prove one form yourself — token + paste evidence</h2>
-    <p class="panel-note">For a form <strong>you own or manage</strong>. FormProof issues a token; you include it in your own test enquiry, then paste the auto-reply, notification copy or human reply back here. The parser ties the evidence to the token and issues the receipt. No token in the pasted text = UNCERTAIN. There is no bare “mark delivered” button — that would destroy the premise.</p>
+  <section class="panel wide" aria-labelledby="token-h" id="prove">
+    <h2 id="token-h"><span class="panel-no">D</span> Prove one form yourself — token + paste evidence</h2>
+    <p class="panel-note">For a form <strong>you own or manage</strong>. FormProof issues a token; you include it in your own test enquiry, then paste the auto-reply, notification copy or human reply back here. Our server ties the evidence to the token, issues the receipt and signs it (HMAC) — edit the shared link and it verifies INVALID. Evidence is self-attested: the signature proves the receipt was not edited after issue, not that a pasted email is genuine. No token in the pasted text = UNCERTAIN. There is no bare “mark delivered” button — that would destroy the premise.</p>
     <div class="token-row">
       <div><span class="mini-label">YOUR TOKEN</span><strong class="token" id="token-value">—</strong></div>
       <button type="button" class="ghost-btn" id="token-new">New token</button>
@@ -181,35 +214,10 @@
       <p class="r-sub" id="ir-meta">—</p>
       <div class="receipt-foot"><span id="ir-tier">—</span><span>UNCERTAIN ≠ DELIVERED</span></div>
     </article>
-    <p class="panel-note" id="receipt-share" hidden>Shareable receipt link (the receipt travels in the link itself — no account needed to read it): <a id="receipt-link" href="#">copy this link</a></p>
+    <p class="r-sub" id="ir-sig"></p>
+    <p class="panel-note" id="receipt-share" hidden>Shareable signed receipt link (edit anything in it and verification fails): <a id="receipt-link" href="#">copy this link</a></p>
   </section>
 
-  <section class="panel wide" aria-labelledby="lying-h">
-    <h2 id="lying-h"><span class="panel-no">D</span> The Lying Thank-You Page</h2>
-    <p class="panel-note">Two demo forms, both ours, both on this page. One is wired correctly. One silently delivers nothing — it clears, it thanks you, and your enquiry goes nowhere. Send a test enquiry to both, guess which one arrived, then look at the evidence. <em>Honest scope: these two forms and their demo inbox run in your browser; no real email is sent. The point is the 30 seconds of doubt — and what counts as proof.</em></p>
-    <div class="lying-grid">
-      <form class="lying-form" id="lying-a">
-        <h3>Form A — “Get a quote”</h3>
-        <label>Your name<input type="text" name="name" value="Test Visitor" required></label>
-        <label>Message<textarea name="msg" rows="3" required>Please send me a quote.</textarea></label>
-        <button type="submit" class="run-btn">Send enquiry</button>
-        <p class="lying-thanks" hidden>✓ Thank you! Your enquiry has been sent. We reply within one working day.</p>
-      </form>
-      <form class="lying-form" id="lying-b">
-        <h3>Form B — “Get a quote”</h3>
-        <label>Your name<input type="text" name="name" value="Test Visitor" required></label>
-        <label>Message<textarea name="msg" rows="3" required>Please send me a quote.</textarea></label>
-        <button type="submit" class="run-btn">Send enquiry</button>
-        <p class="lying-thanks" hidden>✓ Thank you! Your enquiry has been sent. We reply within one working day.</p>
-      </form>
-    </div>
-    <div id="lying-guess" hidden>
-      <p><strong>Both thanked you. Which enquiry actually arrived?</strong></p>
-      <button type="button" class="ghost-btn" data-guess="a">Form A arrived</button>
-      <button type="button" class="ghost-btn" data-guess="b">Form B arrived</button>
-    </div>
-    <div id="lying-reveal" hidden aria-live="polite"></div>
-  </section>
 
   <section class="panel wide" aria-labelledby="pricing-h">
     <h2 id="pricing-h"><span class="panel-no">E</span> Pricing — the receipt is the product</h2>
@@ -219,7 +227,10 @@
       <div class="price-card featured"><h3>Agency</h3><p class="price">$79<small>/month</small></p><ul><li>Up to 50 client forms</li><li>White-label client receipts</li><li>Unproven cap + stale-evidence alerts</li></ul><button type="button" class="ghost-btn waitlist" data-tier="Agency $79">Join the waitlist</button></div>
       <div class="price-card"><h3>Per site</h3><p class="price">$3–5<small>/site/month</small></p><ul><li>Resold inside a $10–15 care-plan line item</li><li>One receipt the client can read in 10 seconds</li><li>Cancel per site, any month</li></ul><button type="button" class="ghost-btn waitlist" data-tier="Per site $3-5">Join the waitlist</button></div>
     </div>
-    <p class="panel-note" id="waitlist-note">Waitlist clicks are intent signals, counted on this device only — they are not customers, and we will never report them as customers.</p>
+    <form id="waitlist-form">
+      <label>Work email for the waitlist<input type="email" id="waitlist-email" placeholder="you@agency.example" autocomplete="email"></label>
+      <p class="panel-note" id="waitlist-note">Pick a tier above, enter your email, and it is captured on our server (same Amplify app, $0). Honest limit: entries live in server memory and reset on redeploy until Amplify Data lands. Waitlist entries are intent signals — not customers, never reported as customers. <span id="waitlist-count"></span></p>
+    </form>
   </section>
 
   <section class="method">
@@ -234,7 +245,7 @@
 </main>
 
 <footer>
-  <span>FormProof — starter build. Scoring &amp; verdict logic are real and unit-tested; the three businesses are fictional seed data.</span>
+  <span>FormProof — live on AWS Amplify Gen3 (Basic/free, $0). Scoring, verdicts, server-signed receipts and the SSRF-safe URL audit are real and unit-tested; the three specimen businesses are fictional seed data, labelled as such.</span>
   <span>Built for the AWS Amplify “Amplify Your Ideas” hackathon · #commercial-potential</span>
 </footer>
 

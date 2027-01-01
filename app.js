@@ -26,7 +26,7 @@
         ['2026-12-20 16:40 UTC', 'Consented test enquiry submitted — form cleared, nothing else shown', 'wait'],
         ['—', 'No auto-reply received', 'bad'],
         ['2026-12-23 16:40 UTC', '72h window expired in silence', 'bad']] },
-    { id: 'FP-0104', name: 'Castlefield Physio', trade: 'Physiotherapy clinic · fictional demo business',
+    { id: 'FP-0103', name: 'Castlefield Physio', trade: 'Physiotherapy clinic · fictional demo business',
       audit: { formPresent: true, fieldCount: 6, labelsPresent: false, captcha: 'math',
                responsePromiseHours: 72, autoReplyClaimed: false, confirmationShown: 'no',
                contactAlternatives: 1, https: true },
@@ -201,7 +201,7 @@
     if (navigator.clipboard) navigator.clipboard.writeText(token);
     this.textContent = 'Copied ✓';
   });
-  function renderIssued(r) {
+  function renderIssued(r, signature, sigState) {
     var box = document.getElementById('issued-receipt');
     box.hidden = false;
     document.getElementById('ir-id').textContent = r.id;
@@ -218,22 +218,42 @@
     var share = document.getElementById('receipt-share');
     share.hidden = false;
     var link = document.getElementById('receipt-link');
-    link.href = '#receipt=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(r)))));
+    document.getElementById('ir-sig').textContent =
+      sigState === 'valid' ? '🔏 SERVER-SIGNED ✓ — signature verified, receipt unedited since issue. ' + (r.attestation || '')
+      : sigState === 'invalid' ? '✗ SIGNATURE INVALID — this receipt was edited after issue. Do not trust it.'
+      : 'SELF-ATTESTED — NOT VERIFIED (unsigned receipt). ' + (r.attestation || '');
+    var payload = signature ? { receipt: r, signature: signature } : r;
+    link.href = '#receipt=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
     link.textContent = 'open / copy the shareable receipt link';
   }
   document.getElementById('evidence-form').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    renderIssued(L.issueReceipt({
-      token: token,
+    var payload = { token: token,
       siteName: document.getElementById('ev-site').value || 'My form',
       kind: document.getElementById('ev-kind').value,
-      evidenceText: document.getElementById('ev-text').value
-    }));
+      evidenceText: document.getElementById('ev-text').value };
+    fetch('/api/receipt/issue', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload) })
+      .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then(function (d) { renderIssued(d.receipt, d.signature, 'valid'); })
+      .catch(function () { /* offline fallback: clearly unsigned */
+        renderIssued(L.issueReceipt(payload), null, 'unsigned'); });
   });
   if (location.hash.indexOf('#receipt=') === 0) {
     try {
-      renderIssued(JSON.parse(decodeURIComponent(escape(atob(
-        decodeURIComponent(location.hash.slice(9)))))));
+      var parsed = JSON.parse(decodeURIComponent(escape(atob(
+        decodeURIComponent(location.hash.slice(9))))));
+      if (parsed && parsed.receipt && parsed.signature) {
+        renderIssued(parsed.receipt, parsed.signature, 'checking');
+        document.getElementById('ir-sig').textContent = 'Verifying signature…';
+        fetch('/api/receipt/verify', { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(parsed) })
+          .then(function (res) { return res.json(); })
+          .then(function (d) { renderIssued(parsed.receipt, parsed.signature, d.valid ? 'valid' : 'invalid'); })
+          .catch(function () { renderIssued(parsed.receipt, parsed.signature, 'invalid'); });
+      } else if (parsed) {
+        renderIssued(parsed, null, 'unsigned');
+      }
     } catch (e) { /* a mangled link shows nothing rather than a fake receipt */ }
   }
 
@@ -269,17 +289,37 @@
     });
   });
 
-  /* ---- E: pricing waitlist (intent clicks, never customers) ---- */
+  /* ---- E: pricing waitlist — real server capture, intent only ---- */
+  function waitlistCount() {
+    fetch('/api/waitlist').then(function (r) { return r.json(); }).then(function (d) {
+      document.getElementById('waitlist-count').textContent =
+        'Currently ' + d.count + ' waitlist entr' + (d.count === 1 ? 'y' : 'ies') + ' on the server.';
+    }).catch(function () {});
+  }
+  waitlistCount();
   Array.prototype.forEach.call(document.querySelectorAll('.waitlist'), function (btn) {
     btn.addEventListener('click', function () {
       var tier = btn.getAttribute('data-tier');
-      try {
-        var key = 'formproof-waitlist-' + tier;
-        localStorage.setItem(key, String(Number(localStorage.getItem(key) || 0) + 1));
-      } catch (e) {}
-      document.getElementById('waitlist-note').textContent =
-        'Noted: ' + tier + ' waitlist intent recorded on this device. That is an intent signal, not a customer — and it is reported as exactly that.';
-      btn.textContent = 'On the waitlist ✓';
+      var email = document.getElementById('waitlist-email').value.trim();
+      var note = document.getElementById('waitlist-note');
+      if (!email) {
+        note.textContent = 'Enter your work email below first, then pick a tier — the email is captured on our server. Intent signal only, not a customer.';
+        document.getElementById('waitlist-email').focus();
+        return;
+      }
+      btn.disabled = true;
+      fetch('/api/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ email: email, tier: tier }) })
+        .then(function (res) { return res.json().then(function (d) {
+          if (!res.ok) throw new Error(d.error || ('HTTP ' + res.status)); return d; }); })
+        .then(function (d) {
+          btn.textContent = 'On the waitlist ✓';
+          note.textContent = (d.already ? 'Already on the waitlist — ' : 'Captured on our server — ') +
+            tier + '. That is an intent signal, not a customer, and it is reported as exactly that. ';
+          var span = document.createElement('span'); span.id = 'waitlist-count'; note.appendChild(span);
+          waitlistCount();
+        })
+        .catch(function (err) { btn.disabled = false; note.textContent = '✗ ' + err.message; });
     });
   });
 })();

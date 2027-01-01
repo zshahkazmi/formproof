@@ -222,19 +222,22 @@
     var chars = '';
     if (typeof entropy === 'string' && entropy.length) {
       var h = 0;
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 8; i++) {
         h = (h * 31 + entropy.charCodeAt(i % entropy.length) + i * 7) >>> 0;
         chars += alphabet[h % alphabet.length];
       }
     } else {
-      for (var j = 0; j < 4; j++) chars += alphabet[Math.floor(Math.random() * alphabet.length)];
+      var buf = new Uint8Array(8);
+      if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(buf);
+      else for (var k = 0; k < 8; k++) buf[k] = Math.floor(Math.random() * 256);
+      for (var j = 0; j < 8; j++) chars += alphabet[buf[j] % alphabet.length];
     }
     return 'FP-' + new Date().getFullYear() + '-' + chars;
   }
 
   function parseEvidence(text, token) {
     text = String(text || '');
-    var found = text.match(/FP-\d{4}-[A-Z0-9]{4}/i);
+    var found = text.match(/FP-\d{4}-[A-Z0-9]{4,8}/i);
     var tokenFound = found ? found[0].toUpperCase() : null;
     var email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
     var dateLine = text.match(/^(?:Date|Sent|Received):\s*(.+)$/im);
@@ -278,7 +281,8 @@
       submittedAt: evidence.submittedAt,
       verdict: result.verdict, tier: result.tier, tierLabel: result.tierLabel,
       basis: result.basis, sender: parsed.sender, receivedAt: parsed.receivedAt,
-      tokenMatches: parsed.tokenMatches, issuedAt: now
+      tokenMatches: parsed.tokenMatches, issuedAt: now,
+      attestation: 'SELF-ATTESTED evidence (pasted by the form owner); a server signature, when present, proves this receipt was not edited after issue — it does not prove the pasted email itself is genuine.'
     };
   }
 

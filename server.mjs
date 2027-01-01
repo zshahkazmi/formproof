@@ -19,6 +19,7 @@ import http from "node:http";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { createRequire } from "node:module";
+import { createHmac, createHash, timingSafeEqual, randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -166,6 +167,61 @@ export async function auditUrl(rawUrl, { fetchFn = fetch, lookupFn = lookup } = 
   throw Object.assign(new Error("Too many redirects."), { status: 502 });
 }
 
+
+/* ---- Signed receipts + waitlist (2027-01-01 win fixes) ----
+   Receipts are issued AND signed server-side (HMAC-SHA256, secret from
+   Amplify env FORMPROOF_RECEIPT_SECRET). Editing any field in a shared
+   receipt breaks the signature -> INVALID. Honest limit printed on the
+   receipt: evidence is self-attested (pasted by the owner); the signature
+   proves the receipt was not edited after issue, not that the pasted
+   email is genuine. No secret configured -> ephemeral per-process secret
+   (signatures then only verify until restart; production sets the env). */
+const RECEIPT_SECRET = process.env.FORMPROOF_RECEIPT_SECRET || randomBytes(32).toString("hex");
+export const SECRET_CONFIGURED = !!process.env.FORMPROOF_RECEIPT_SECRET;
+function canonical(v){
+  if (Array.isArray(v)) return "["+v.map(canonical).join(",")+"]";
+  if (v && typeof v==="object") return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
+  return JSON.stringify(v);
+}
+export function signReceipt(receipt, secret=RECEIPT_SECRET){
+  return createHmac("sha256", secret).update(canonical(receipt)).digest("hex");
+}
+export function verifyReceipt(receipt, signature, secret=RECEIPT_SECRET){
+  if (!receipt || typeof signature!=="string") return false;
+  const expected = signReceipt(receipt, secret);
+  const a=Buffer.from(expected), b=Buffer.from(signature);
+  return a.length===b.length && timingSafeEqual(a,b);
+}
+export function issueSignedReceipt(opts){
+  const receipt = L.issueReceipt(opts||{});
+  return { receipt, signature: signReceipt(receipt), signed:true, secretConfigured: SECRET_CONFIGURED };
+}
+/* Waitlist: real server-side email capture (free, same Amplify app).
+   Stored in server memory with dedupe; honest limit: the store resets on
+   redeploy/restart until Amplify Data lands — the UI says so. Owner can
+   list entries with the receipt secret as x-formproof-secret header. */
+const waitlist = new Map(); // sha256(email) -> {email,tier,at}
+export function addWaitlist(email, tier){
+  email=String(email||"").trim().toLowerCase(); tier=String(tier||"").slice(0,40);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return {ok:false,error:"Enter a valid email address."};
+  const key=createHash("sha256").update(email).digest("hex");
+  const existed=waitlist.has(key);
+  if(!existed) waitlist.set(key,{email,tier,at:new Date().toISOString()});
+  return {ok:true, already:existed, count:waitlist.size};
+}
+export const waitlistCount=()=>waitlist.size;
+export const waitlistEntries=()=>[...waitlist.values()];
+/* Simple per-IP rate limit (audit proxy abuse guard). */
+const hits=new Map();
+export function rateLimited(ip, limit=30, windowMs=60000){
+  const now=Date.now(); const arr=(hits.get(ip)||[]).filter(t=>now-t<windowMs);
+  arr.push(now); hits.set(ip,arr); return arr.length>limit;
+}
+async function readJson(req){
+  let body=""; for await (const chunk of req){ body+=chunk; if(body.length>MAX_BODY) throw Object.assign(new Error("Request too large."),{status:413}); }
+  try{ return JSON.parse(body||"{}"); }catch{ throw Object.assign(new Error("Send JSON."),{status:400}); }
+}
+
 function sendJson(res, status, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(status, { "content-type": "application/json; charset=utf-8",
@@ -183,7 +239,32 @@ export function createServer() {
   return http.createServer(async (req, res) => {
     const u = new URL(req.url, "http://localhost");
     if (u.pathname === "/api/health") return sendJson(res, 200, { ok: true, service: "formproof-audit" });
+
+    const ip = (req.headers["x-forwarded-for"]||req.socket.remoteAddress||"").toString().split(",")[0].trim();
+    if (u.pathname === "/api/receipt/issue" && req.method === "POST") {
+      if (rateLimited(ip,60)) return sendJson(res,429,{error:"Too many requests — wait a minute."});
+      try { const b=await readJson(req);
+        return sendJson(res,200,issueSignedReceipt({token:b.token,siteName:String(b.siteName||"My form").slice(0,120),kind:b.kind,evidenceText:String(b.evidenceText||"").slice(0,15000)}));
+      } catch(e){ return sendJson(res,e.status||400,{error:e.message}); }
+    }
+    if (u.pathname === "/api/receipt/verify" && req.method === "POST") {
+      try { const b=await readJson(req);
+        return sendJson(res,200,{valid:verifyReceipt(b.receipt,b.signature)});
+      } catch(e){ return sendJson(res,e.status||400,{error:e.message}); }
+    }
+    if (u.pathname === "/api/waitlist" && req.method === "POST") {
+      if (rateLimited(ip,20)) return sendJson(res,429,{error:"Too many requests — wait a minute."});
+      try { const b=await readJson(req); const r=addWaitlist(b.email,b.tier);
+        return sendJson(res, r.ok?200:400, r);
+      } catch(e){ return sendJson(res,e.status||400,{error:e.message}); }
+    }
+    if (u.pathname === "/api/waitlist" && req.method === "GET") {
+      if (req.headers["x-formproof-secret"] && req.headers["x-formproof-secret"]===RECEIPT_SECRET)
+        return sendJson(res,200,{count:waitlistCount(),entries:waitlistEntries()});
+      return sendJson(res,200,{count:waitlistCount()});
+    }
     if (u.pathname === "/api/audit") {
+      if (rateLimited(ip,30)) return sendJson(res,429,{error:"Too many audits — wait a minute."});
       if (req.method !== "POST") return sendJson(res, 405, { error: "POST {\"url\": \"https://…\"} to audit a page." });
       let body = "";
       for await (const chunk of req) {
